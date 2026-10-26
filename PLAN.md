@@ -626,3 +626,19 @@ already showed the client's last sets in the "Last" column.
 
 Also fixed: on desktop the day editor's table pushed the exercise library past
 the right edge of the page; the table now scrolls inside its own box.
+
+## The coach's program "ЦК1" (2026-10-26)
+
+Karina sent Vova's next program as a spreadsheet: three trainings repeated over
+six microcycles, with RIR and rest on a second sheet. `scripts/import-ck1.mjs`
+wrote it as his active program "ЦК1 — 6 тижнів" (18 days, filed under her as
+coach and already approved) and switched off "Підтягнуте тіло — 6 тижнів",
+whose workouts stay in the history.
+
+A range of reps ("6–8") is stored as its low end with the whole range in the
+coach's note, since a target holds one number; the plank's 30–40 s likewise.
+Five exercises already in the library were reused; fifteen were added under her
+name, worded as she wrote them. Two guesses for her to check: "підйоми рук на
+лавці по 1 руці" became a one-arm lateral raise on a bench, and the 45° Smith
+press is filed under shoulders. Warm-up and cool-down were empty in the sheet.
+The spreadsheet itself is not in the repository.

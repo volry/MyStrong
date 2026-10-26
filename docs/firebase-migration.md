@@ -62,6 +62,12 @@ npm run lint && npm run build               # tsc + vite build
 To fill the emulators with real data: `node scripts/migrate-from-supabase.mjs dump.json --emulator`
 (see below for the dump), then create auth users for those uids with the Admin SDK.
 
+One-off data changes in production go through Admin SDK scripts in `scripts/`
+(`gcloud auth application-default` credentials, `--dry-run` first):
+`assign-coach.mjs` files a client under a coach, `backfill-day-blocks.mjs`
+restores warm-up / cool-down, `import-ck1.mjs` loaded a coach's program from her
+spreadsheet. They bypass the Security Rules, so they write `coach_id` themselves.
+
 ## Cutover checklist
 
 One-time, in the Firebase / Google Cloud console:
