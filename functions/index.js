@@ -83,6 +83,24 @@ export const workoutCreated = onDocumentCreated(
   },
 );
 
+/** The coach answered a workout: tell the client. Not for a coach's own training. */
+export const workoutUpdated = onDocumentUpdated(
+  { document: "workouts/{id}", database: DATABASE, secrets: [VAPID_PRIVATE_KEY] },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    const reply = (after.coach_reply ?? "").trim();
+    if (!reply || reply === (before.coach_reply ?? "").trim()) return;
+    if (after.client_id === after.coach_id) return;
+    await sendPush([after.client_id], (t) => ({
+      title: t.coachReplied,
+      body: reply.slice(0, 160),
+      url: `/history/${event.params.id}`,
+    }));
+  },
+);
+
 /** Program changes the other side should hear about. */
 export const programUpdated = onDocumentUpdated(
   { document: "programs/{id}", database: DATABASE, secrets: [VAPID_PRIVATE_KEY] },

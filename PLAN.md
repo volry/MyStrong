@@ -583,3 +583,18 @@ analytics. Clients with nothing to flag stay out of the block.
 
 Each client row now reads "This week: 1 of 3 · last 29 Nov", so the coach sees
 the week against the plan without opening anyone.
+
+## Coach reply to a workout (2026-12-02)
+
+Under the client's comment on a workout the coach writes a reply (or a word on a
+workout without a comment), can change it or take it back. The client gets a push
+("Your coach replied", `workoutUpdated` in `functions/index.js`), a banner on Today
+until they open it, a "new reply" badge and the reply's first line in History.
+Replying, or opening a client's workout from a push, counts as reading the
+client's comment.
+
+Fields on `workouts/{id}`: `coach_reply`, `coach_reply_at` (only the coach writes
+them — a client can neither create a workout with a reply nor change one) and
+`reply_seen_at` (set by the client). Rules cases in
+`scripts/firestore-rules.test.mjs`. Needs `firebase deploy --only
+firestore:rules,functions` alongside the hosting deploy.

@@ -213,7 +213,8 @@ service cloud.firestore {
     function validWorkout(d) {
       return d.keys().hasOnly([
           'client_id', 'coach_id', 'created_by', 'program_id', 'program_day_id', 'day', 'performed_at',
-          'duration_sec', 'status', 'client_comment', 'sets', 'notes', 'coach_seen_at', 'created_at'
+          'duration_sec', 'status', 'client_comment', 'sets', 'notes', 'coach_seen_at', 'created_at',
+          'coach_reply', 'coach_reply_at', 'reply_seen_at'
         ])
         && str(d.client_id, 128)
         && str(d.coach_id, 128)
@@ -223,13 +224,18 @@ service cloud.firestore {
           || (d.duration_sec is int && d.duration_sec > 0 && d.duration_sec <= 43200))
         && (d.status == 'done' || d.status == 'skipped')
         && optStr(d.client_comment, 2000)
+        && (!('coach_reply' in d) || optStr(d.coach_reply, 2000))
+        && (!('coach_reply_at' in d) || optStr(d.coach_reply_at, 40))
+        && (!('reply_seen_at' in d) || optStr(d.reply_seen_at, 40))
         && d.sets is list && d.sets.size() <= 500
         && d.notes is list && d.notes.size() <= 200;
     }
 
     match /workouts/{id} {
       allow read: if mineAsCoach() || (member() && resource.data.client_id == request.auth.uid);
+      // Only the coach writes a reply: a client's new workout starts without one.
       allow create: if validWorkout(request.resource.data)
+        && !request.resource.data.keys().hasAny(['coach_reply', 'coach_reply_at'])
         && request.resource.data.created_by == request.auth.uid
         && ((myPerson(request.resource.data.client_id) && request.resource.data.coach_id == request.auth.uid)
           || (member()
@@ -240,7 +246,7 @@ service cloud.firestore {
         && request.resource.data.coach_id == resource.data.coach_id
         && request.resource.data.created_by == resource.data.created_by
         && (mineAsCoach() || (member() && resource.data.client_id == request.auth.uid
-          && !changed().hasAny(['coach_seen_at'])));
+          && !changed().hasAny(['coach_seen_at', 'coach_reply', 'coach_reply_at'])));
       allow delete: if mineAsCoach() || (member() && resource.data.client_id == request.auth.uid);
     }
 

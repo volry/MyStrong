@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ChevronRight, MessageSquare } from "lucide-react";
+import { ChevronRight, CornerDownRight, MessageSquare } from "lucide-react";
 import { useData } from "@/data/store";
 import { useLocale } from "@/i18n/client";
 import { makeT } from "@/i18n/dictionaries";
@@ -29,6 +29,7 @@ export default function HistoryPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{formatDate(w.performed_at, locale)}</span>
                     {w.status === "skipped" && <Badge variant="secondary">{t("history.skipped")}</Badge>}
+                    {w.coach_reply && w.reply_seen_at == null && <Badge>{t("reply.new")}</Badge>}
                   </div>
                   <div className="text-sm text-muted-foreground">
                     {w.day
@@ -41,6 +42,12 @@ export default function HistoryPage() {
                     <div className="mt-1 flex items-start gap-1 text-sm">
                       <MessageSquare className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                       <span className="line-clamp-1">{w.client_comment}</span>
+                    </div>
+                  )}
+                  {w.coach_reply && (
+                    <div className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
+                      <CornerDownRight className="mt-0.5 size-3.5 shrink-0" aria-label={t("reply.title")} />
+                      <span className="line-clamp-1">{w.coach_reply}</span>
                     </div>
                   )}
                 </div>

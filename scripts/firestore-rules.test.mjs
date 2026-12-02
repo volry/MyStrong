@@ -199,6 +199,21 @@ describe("workouts", () => {
     await assertSucceeds(updateDoc(doc(db(COACH), "workouts", "wBob"), { coach_seen_at: NOW }));
   });
 
+  test("only the coach replies to a workout; the client marks the reply read", async () => {
+    const reply = { coach_reply: "Great work", coach_reply_at: NOW, reply_seen_at: null };
+    await assertSucceeds(updateDoc(doc(db(COACH), "workouts", "w1"), reply));
+    await assertFails(updateDoc(doc(db(COACH), "workouts", "w1"), { coach_reply: "x".repeat(2001) }));
+    await assertFails(updateDoc(doc(db(COACH2), "workouts", "w1"), reply));
+    // The client cannot write, change or remove the coach's words…
+    await assertFails(updateDoc(doc(db(ANNA), "workouts", "w1"), { coach_reply: "I'm the best" }));
+    await assertFails(updateDoc(doc(db(ANNA), "workouts", "w1"), { coach_reply: null, coach_reply_at: null }));
+    await assertFails(setDoc(doc(db(ANNA), "workouts", "r1"), workout({ coach_reply: "Forged", coach_reply_at: NOW })));
+    // …but reads it, marks it seen, and still edits their own comment.
+    await assertSucceeds(updateDoc(doc(db(ANNA), "workouts", "w1"), { reply_seen_at: NOW }));
+    await assertSucceeds(updateDoc(doc(db(ANNA), "workouts", "w1"), { client_comment: "Thanks!" }));
+    await assertFails(updateDoc(doc(db(BOB), "workouts", "w1"), { reply_seen_at: NOW }));
+  });
+
   test("a stranger cannot forge a workout", async () => {
     await assertFails(setDoc(doc(db(STRANGER), "workouts", "w5"), workout({ client_id: STRANGER.uid, created_by: STRANGER.uid })));
   });

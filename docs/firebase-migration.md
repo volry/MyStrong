@@ -29,8 +29,8 @@ copy of the data.
   invite's role. Clients cannot approve their own programs, touch the coach's
   verdict, or see other clients.
 - **Cloud Functions** (`functions/`): push when a client finishes a workout,
-  when a coach activates a program, when a client sends a program for review and
-  when the coach answers; and `exportSets`, the CSV behind
+  when the coach replies to a workout, when a coach activates a program, when a
+  client sends a program for review and when the coach answers; and `exportSets`, the CSV behind
   `/api/export/sets.csv?token=…` (Google Sheets `=IMPORTDATA`).
 - **Backups**: Firestore scheduled backups (weekly, 14 weeks), no code.
 
@@ -46,7 +46,7 @@ strings. Types: `src/data/types.ts`.
 | `invites/{email}` | role, full_name, invited_by, accepted_at |
 | `exercises/{id}` | library entry |
 | `programs/{id}` | program fields + `days[]`, each with `items[]` (the old `program_days` / `program_exercises`, same ids) |
-| `workouts/{id}` | client_id, program_day_id, `day` snapshot, status, client_comment, `sets[]` (with `exercise_id`), `notes[]`, coach_seen_at |
+| `workouts/{id}` | client_id, program_day_id, `day` snapshot, status, client_comment, `sets[]` (with `exercise_id`), `notes[]`, coach_seen_at, coach_reply + coach_reply_at (written only by the coach), reply_seen_at |
 | `exportTokens/{token}` | user_id |
 
 ## Development

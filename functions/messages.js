@@ -9,6 +9,7 @@ const en = {
   programSubmittedBody: (program) => `${program} — open the app to review it.`,
   programApproved: "Your coach approved your program",
   programChanges: "Your coach asked for changes",
+  coachReplied: "Your coach replied",
 };
 
 const uk = {
@@ -21,6 +22,7 @@ const uk = {
   programSubmittedBody: (program) => `${program} — відкрийте застосунок, щоб переглянути.`,
   programApproved: "Тренер погодив вашу програму",
   programChanges: "Тренер попросив дещо змінити",
+  coachReplied: "Тренер відповів",
 };
 
 export function text(locale) {

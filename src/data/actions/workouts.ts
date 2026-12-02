@@ -204,6 +204,32 @@ export function deleteWorkout(profile: Profile, workout: Workout) {
   go(forClient ? `/clients/${workout.client_id}` : "/history", { replace: true });
 }
 
+/**
+ * The coach answers a client's workout. Empty text takes the reply back. Writing
+ * a reply also counts as having read the client's comment, and makes the reply
+ * new again for the client.
+ */
+export function replyToWorkout(workout: Workout, text: string) {
+  const reply = text.trim().slice(0, 2000) || null;
+  const stamp = now();
+  fire(
+    updateDoc(doc(db, "workouts", workout.id), {
+      coach_reply: reply,
+      coach_reply_at: reply ? stamp : null,
+      reply_seen_at: null,
+      coach_seen_at: workout.coach_seen_at ?? stamp,
+    }),
+  );
+  if (reply) track("coach_reply", { edit: workout.coach_reply ? 1 : 0 });
+}
+
+/** The client opened a workout with a reply they had not seen. */
+export function markReplySeen(workout: Workout) {
+  if (workout.coach_reply && workout.reply_seen_at == null) {
+    fire(updateDoc(doc(db, "workouts", workout.id), { reply_seen_at: now() }));
+  }
+}
+
 /** Coach opened the client's page: their comments are no longer new. */
 export function markWorkoutsSeen(workouts: Workout[]) {
   const stamp = now();

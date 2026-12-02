@@ -123,6 +123,11 @@ export type WorkoutDoc = {
   notes: { program_exercise_id: string; note: string }[];
   /** When a coach first saw it; unread comments badge. */
   coach_seen_at: string | null;
+  /** The coach's answer to the client's comment, or a word on the workout itself. Absent on older docs. */
+  coach_reply?: string | null;
+  coach_reply_at?: string | null;
+  /** When the client opened the reply; "new reply" badge. */
+  reply_seen_at?: string | null;
   created_at: string;
 };
 

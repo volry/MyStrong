@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { ChevronRight, MessageSquare, Play, TrendingUp } from "lucide-react";
+import { ChevronRight, CornerDownRight, MessageSquare, Play, TrendingUp } from "lucide-react";
 import { useData } from "@/data/store";
 import { createProgram } from "@/data/actions/programs";
 import { renameClient } from "@/data/actions/account";
@@ -205,6 +205,12 @@ export default function ClientPage() {
                       <div className="mt-1 flex items-start gap-1 text-sm">
                         <MessageSquare className="mt-0.5 size-3.5 shrink-0 text-primary" />
                         <span className="line-clamp-2">{w.client_comment}</span>
+                      </div>
+                    )}
+                    {w.coach_reply && (
+                      <div className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
+                        <CornerDownRight className="mt-0.5 size-3.5 shrink-0" aria-label={t("reply.title")} />
+                        <span className="line-clamp-1">{w.coach_reply}</span>
                       </div>
                     )}
                   </div>

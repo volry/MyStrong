@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { CalendarCheck, ChevronRight, Flame, History, PencilRuler, Play, Settings2 } from "lucide-react";
+import { CalendarCheck, ChevronRight, Flame, History, MessageSquareReply, PencilRuler, Play, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Profile } from "@/lib/profile";
 import { makeT, type Locale, type T } from "@/i18n/dictionaries";
@@ -32,6 +32,10 @@ export function ClientHome({
   const stats = useMemo(() => getClientStats(profile.id, workouts), [profile.id, workouts]);
   // Workouts arrive newest first.
   const last = workouts.find((w) => w.client_id === profile.id && w.status === "done") ?? null;
+  // The newest reply from the coach the client has not opened yet.
+  const reply = manageHref
+    ? null
+    : (workouts.find((w) => w.client_id === profile.id && w.coach_reply && w.reply_seen_at == null) ?? null);
 
   return (
     <div className="space-y-5">
@@ -44,6 +48,22 @@ export function ClientHome({
       )}
       {flags.skipped && (
         <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{t("today.skipped")}</p>
+      )}
+
+      {reply && (
+        <Link
+          to={`/history/${reply.id}`}
+          className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3"
+        >
+          <MessageSquareReply className="size-5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">
+              {t("reply.banner", { date: formatDate(reply.performed_at, locale) })}
+            </div>
+            <div className="line-clamp-2 text-sm text-muted-foreground">{reply.coach_reply}</div>
+          </div>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
       )}
 
       {stats.total > 0 && <StatTiles stats={stats} t={t} />}

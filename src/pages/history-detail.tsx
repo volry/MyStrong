@@ -1,8 +1,9 @@
+import { useEffect } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { ChevronLeft, MessageSquare, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useData } from "@/data/store";
-import { deleteWorkout } from "@/data/actions/workouts";
+import { deleteWorkout, markReplySeen, markWorkoutsSeen } from "@/data/actions/workouts";
 import type { LoggedSetDoc } from "@/data/types";
 import { useLocale } from "@/i18n/client";
 import { makeT } from "@/i18n/dictionaries";
@@ -12,6 +13,7 @@ import { formatWeight } from "@/lib/units";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/confirm-button";
+import { WorkoutComments } from "@/components/workout-comments";
 
 export default function WorkoutDetailPage() {
   const { me: profile, users, workouts, programs, exercises } = useData();
@@ -22,6 +24,17 @@ export default function WorkoutDetailPage() {
   const saved = search.get("saved");
 
   const w = workouts.find((x) => x.id === id);
+
+  // The client opening the workout reads the coach's reply.
+  // The coach opening a client's workout (say, from a push) reads their comment.
+  const unseenReply = !!w && w.client_id === profile.id && !!w.coach_reply && w.reply_seen_at == null;
+  const unseenComment = !!w && profile.role === "coach" && w.client_id !== profile.id && w.coach_seen_at == null;
+  useEffect(() => {
+    if (unseenReply) markReplySeen(w);
+    if (unseenComment) markWorkoutsSeen([w]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unseenReply, unseenComment, w?.id]);
+
   if (!w) return <Navigate to="/history" replace />;
 
   const found = findDay(programs, w.program_day_id);
@@ -80,14 +93,14 @@ export default function WorkoutDetailPage() {
         </Button>
       )}
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">{t("history.comment")}</CardTitle>
-        </CardHeader>
-        <CardContent className="whitespace-pre-wrap text-sm">
-          {w.client_comment ?? <span className="text-muted-foreground">{t("history.noComment")}</span>}
-        </CardContent>
-      </Card>
+      <WorkoutComments
+        key={w.id}
+        workout={w}
+        // A coach answers their clients, not their own training.
+        canReply={profile.role === "coach" && !isOwner}
+        t={t}
+        locale={locale}
+      />
 
       {ordered.map((g) => (
         <Card key={g.name + g.position}>
