@@ -123,7 +123,7 @@ function mondayOf(d: Date): Date {
 }
 
 /** Every item of every program, by id: the targets a set was logged against. */
-function itemIndex(programs: Program[]): Map<string, ProgramItem> {
+export function itemIndex(programs: Program[]): Map<string, ProgramItem> {
   const items = new Map<string, ProgramItem>();
   for (const p of programs) for (const d of p.days) for (const i of d.items) items.set(i.id, i);
   return items;
@@ -421,6 +421,7 @@ export type AttentionSignal =
   | { kind: "programEnding"; left: number }
   | { kind: "stalled"; n: number }
   | { kind: "noProgram" }
+  | { kind: "progression"; exercise: string; more: number }
   | { kind: "record"; exercise: string; value: number };
 
 const SIGNAL_WEIGHT: Record<AttentionSignal["kind"], number> = {
@@ -431,6 +432,7 @@ const SIGNAL_WEIGHT: Record<AttentionSignal["kind"], number> = {
   programEnding: 3,
   stalled: 2,
   noProgram: 2,
+  progression: 2,
   record: 1,
 };
 
@@ -452,6 +454,8 @@ export function getClientOverview(
   programs: Program[],
   library: Map<string, Exercise>,
   now: Date = new Date(),
+  /** Exercises ready for more weight (see `progressionHints`), not dismissed. */
+  readyToProgress: string[] = [],
 ): ClientOverview {
   const a = getCoachAnalytics(clientId, workouts, programs, library, now, 1);
   const signals: AttentionSignal[] = [];
@@ -487,6 +491,10 @@ export function getClientOverview(
 
   const stalled = a.exercises.filter((e) => e.stalled).length;
   if (stalled > 0) signals.push({ kind: "stalled", n: stalled });
+
+  if (readyToProgress.length > 0) {
+    signals.push({ kind: "progression", exercise: readyToProgress[0], more: readyToProgress.length - 1 });
+  }
 
   const fresh = a.records.find((r) => now.getTime() - new Date(r.date).getTime() <= 7 * DAY);
   if (fresh) signals.push({ kind: "record", exercise: fresh.name, value: fresh.value });

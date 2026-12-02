@@ -6,6 +6,8 @@ import { makeT, type Locale, type T } from "@/i18n/dictionaries";
 import { useMemo } from "react";
 import { formatDate } from "@/lib/format";
 import { getClientOverview } from "@/lib/coach-analytics";
+import { progressionHints } from "@/lib/progression";
+import { useDismissedHints } from "@/lib/dismissed-hints";
 import { AttentionList } from "@/components/attention";
 import { go } from "@/lib/nav";
 import { inviteClient, removeInvite } from "@/data/actions/account";
@@ -50,13 +52,20 @@ function CoachHome({ t, locale, params }: { t: T; locale: Locale; params: Search
     .filter((p) => p.review_status === "pending")
     .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""));
 
-  // One overview per client: the week so far against the plan, and what needs a look.
+  // One overview per client: the week so far against the plan, and what needs a
+  // look, including lifts ready for more weight the coach has not waved off.
+  const { dismissed } = useDismissedHints();
   const overviews = useMemo(
     () =>
       [...users.values()]
         .filter((u) => u.role === "client")
-        .map((u) => getClientOverview(u.id, workouts, programs, exercises)),
-    [users, workouts, programs, exercises],
+        .map((u) => {
+          const ready = progressionHints(u.id, workouts, programs, exercises, me.unit)
+            .filter((h) => !dismissed.has(h.key))
+            .map((h) => h.name);
+          return getClientOverview(u.id, workouts, programs, exercises, new Date(), ready);
+        }),
+    [users, workouts, programs, exercises, me.unit, dismissed],
   );
   const overviewOf = new Map(overviews.map((o) => [o.clientId, o]));
   const names = new Map([...users.values()].map((u) => [u.id, u.full_name ?? u.email]));

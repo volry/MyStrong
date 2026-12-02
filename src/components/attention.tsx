@@ -6,6 +6,7 @@ import {
   CalendarX,
   ChevronRight,
   Clock,
+  Dumbbell,
   MessageSquare,
   PauseCircle,
   Trophy,
@@ -25,6 +26,7 @@ const LOOK: Record<AttentionSignal["kind"], { icon: LucideIcon; tint: string }> 
   programEnding: { icon: CalendarClock, tint: "text-plate-yellow" },
   stalled: { icon: PauseCircle, tint: "text-plate-yellow" },
   noProgram: { icon: CalendarX, tint: "text-muted-foreground" },
+  progression: { icon: Dumbbell, tint: "text-plate-green" },
   record: { icon: Trophy, tint: "text-plate-yellow" },
 };
 
@@ -44,6 +46,10 @@ export function signalText(s: AttentionSignal, t: T, unit: Unit): string {
       return t("att.stalled", { n: s.n });
     case "noProgram":
       return t("att.noProgram");
+    case "progression":
+      return s.more > 0
+        ? t("att.progressionMore", { name: s.exercise, more: s.more })
+        : t("att.progression", { name: s.exercise });
     case "record":
       return t("att.record", { name: s.exercise, value: `${formatWeight(s.value, unit)} ${unit}` });
   }

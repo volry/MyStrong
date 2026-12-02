@@ -598,3 +598,19 @@ them — a client can neither create a workout with a reply nor change one) and
 `reply_seen_at` (set by the client). Rules cases in
 `scripts/firestore-rules.test.mjs`. Needs `firebase deploy --only
 firestore:rules,functions` alongside the hosting deploy.
+
+## Weight progression hint (2026-12-02)
+
+On a client's analytics screen, "Time to add weight" lists the lifts whose
+planned load was done in full — every set, every rep — in the last two sessions
+(within three weeks). Each offers the next step: +2.5 kg, or +1 kg under 20 kg
+(+5 / +2.5 lb for pound users), counted from what was actually lifted when the
+client already went above the plan. One tap ("Raise to 72.5 kg") raises that
+exercise's target in the program days still ahead, up to the first day the coach
+already planned at that weight or heavier — the coach's own progression or a
+deload after it stays as is. "Not now" hides the hint on this device until the
+next session. The coach's home shows "Ready for more weight: …" among the
+client's signals.
+
+`src/lib/progression.ts` (pure, tested on handmade logs), `applyProgression` in
+`src/data/actions/programs.ts`, `src/components/progression-hints.tsx`.

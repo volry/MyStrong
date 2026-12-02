@@ -338,3 +338,26 @@ export async function moveProgramExercise(
   go(dayPath(base, programId, dayId), { replace: true });
 }
 
+
+/**
+ * Coach: raise the target weight of an exercise in the days still ahead, as a
+ * progression hint suggested. Each item goes up only if it is still below the
+ * new weight in the latest copy, so a target edited meanwhile is respected.
+ */
+export async function applyProgression(
+  profile: Profile,
+  programId: string,
+  changes: { dayId: string; itemId: string; to: number }[],
+) {
+  const byItem = new Map(changes.map((c) => [`${c.dayId}/${c.itemId}`, c.to]));
+  await edit(profile, programId, (p) => ({
+    days: p.days.map((d) => ({
+      ...d,
+      items: d.items.map((i) => {
+        const to = byItem.get(`${d.id}/${i.id}`);
+        return to != null && i.target_weight != null && i.target_weight < to ? { ...i, target_weight: to } : i;
+      }),
+    })),
+  }));
+  track("progression_apply", { items: changes.length });
+}

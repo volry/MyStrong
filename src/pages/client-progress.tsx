@@ -7,6 +7,9 @@ import { makeT } from "@/i18n/dictionaries";
 import { getProgress } from "@/lib/progress";
 import { getAchievements } from "@/lib/achievements";
 import { getCoachAnalytics } from "@/lib/coach-analytics";
+import { progressionHints } from "@/lib/progression";
+import { useDismissedHints } from "@/lib/dismissed-hints";
+import { ProgressionHints } from "@/components/progression-hints";
 import { CoachAnalyticsView } from "@/components/coach-analytics-view";
 import { ProgressView } from "@/components/progress-view";
 import { AchievementStrip } from "@/components/achievements";
@@ -25,6 +28,11 @@ export default function ClientProgressPage() {
   const analytics = useMemo(
     () => getCoachAnalytics(id, workouts, programs, exercises),
     [id, workouts, programs, exercises],
+  );
+  const { dismissed, dismiss } = useDismissedHints();
+  const hints = useMemo(
+    () => progressionHints(id, workouts, programs, exercises, coach.unit).filter((h) => !dismissed.has(h.key)),
+    [id, workouts, programs, exercises, coach.unit, dismissed],
   );
   const summary = useMemo(() => getProgress(id, workouts, exercises), [id, workouts, exercises]);
   const achievements = useMemo(
@@ -46,6 +54,8 @@ export default function ClientProgressPage() {
         </Link>
         <h1 className="text-[2rem] leading-tight font-bold">{t("ca.title")}</h1>
       </div>
+
+      <ProgressionHints hints={hints} coach={coach} t={t} unit={coach.unit} onDismiss={dismiss} />
 
       <CoachAnalyticsView analytics={analytics} t={t} unit={coach.unit} locale={locale} />
 
