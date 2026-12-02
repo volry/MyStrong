@@ -614,3 +614,15 @@ client's signals.
 
 `src/lib/progression.ts` (pure, tested on handmade logs), `applyProgression` in
 `src/data/actions/programs.ts`, `src/components/progression-hints.tsx`.
+
+## Last time, in the program day editor (2026-12-02)
+
+Under every exercise of a program day the coach sees how its owner last did it,
+in any program: date, sets and total reps, and the sets themselves ("47.5 kg ×
+8, 8, 7"; runs of one weight written once), linked to that workout — so the next
+target is set from what was actually done. Logging a workout for a client
+already showed the client's last sets in the "Last" column.
+`src/lib/last-performance.ts`, `src/components/last-performance.tsx`.
+
+Also fixed: on desktop the day editor's table pushed the exercise library past
+the right edge of the page; the table now scrolls inside its own box.

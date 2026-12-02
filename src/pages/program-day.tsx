@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { ArrowDown, ArrowUp, ChevronLeft, Trash2, Video } from "lucide-react";
 import { useData } from "@/data/store";
@@ -20,6 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/confirm-button";
+import { LastPerformanceLine } from "@/components/last-performance";
+import { lastPerformances, type LastPerformance } from "@/lib/last-performance";
 import { YoutubeEmbed } from "@/components/youtube-embed";
 import { TargetFields } from "@/components/target-fields";
 import { MuscleBadge } from "@/components/muscle-badges";
@@ -43,8 +45,15 @@ export default function DayPage() {
     [exercises],
   );
 
-  if (coach.role !== "coach") return <Navigate to="/" replace />;
+  // How the program's owner last did each exercise, to set the next target from.
+  const last = useMemo(() => {
+    const owner = programs.find((p) => p.id === programId)?.client_id;
+    return owner ? lastPerformances(owner, workouts) : new Map<string, LastPerformance>();
+  }, [programs, programId, workouts]);
+
   const program = programs.find((p) => p.id === programId);
+
+  if (coach.role !== "coach") return <Navigate to="/" replace />;
   const found = program?.days.find((d) => d.id === dayId);
   if (!program) return <Navigate to="/" replace />;
   if (!found) return <Navigate to={`${BASE}/${programId}`} replace />;
@@ -97,7 +106,7 @@ export default function DayPage() {
       </form>
       {saved === "1" && <p className="-mt-4 text-sm text-primary">{t("common.saved")}</p>}
 
-      <div className="md:grid md:grid-cols-[1fr_320px] md:items-start md:gap-8">
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-8">
         {/* ---------- planned exercises ---------- */}
         <div className="space-y-4">
           {/* Desktop: table */}
@@ -122,7 +131,8 @@ export default function DayPage() {
                   </thead>
                   <tbody>
                     {list.map((pe, i) => (
-                      <tr key={pe.id} className="border-b last:border-0 align-middle">
+                      <Fragment key={pe.id}>
+                      <tr className="align-middle">
                         <td className="px-3 py-2 text-muted-foreground">{i + 1}</td>
                         <td className="px-3 py-2">
                           <form id={`row-${pe.id}`} action={save}>
@@ -201,6 +211,20 @@ export default function DayPage() {
                           </div>
                         </td>
                       </tr>
+                      {/* What the client did last time, under the targets it informs. */}
+                      <tr className="border-b last:border-0">
+                        <td />
+                        <td colSpan={8} className="px-3 pb-3">
+                          <LastPerformanceLine
+                            perf={last.get(pe.exercise?.id ?? "")}
+                            t={t}
+                            unit={coach.unit}
+                            locale={locale}
+                            inline
+                          />
+                        </td>
+                      </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
@@ -253,6 +277,7 @@ export default function DayPage() {
                         </div>
                       </CardHeader>
                       <CardContent className="space-y-3">
+                        <LastPerformanceLine perf={last.get(pe.exercise?.id ?? "")} t={t} unit={coach.unit} locale={locale} />
                         <YoutubeEmbed url={pe.exercise?.youtube_url} title={pe.exercise?.name} />
                         <form action={save} className="space-y-3">
                           <input type="hidden" name="id" value={pe.id} />
