@@ -570,3 +570,16 @@ the per-exercise charts and badges stay below it.
 All of it is `src/lib/coach-analytics.ts`, pure functions over the store's data,
 tested against handmade logs. Checked in the real app on the Auth + Firestore
 emulators with a seeded coach and client, at 390 px in both themes.
+
+## Coach home: "needs attention" (2026-12-02)
+
+Above the client list the coach sees who needs a look today, most urgent first
+(`getClientOverview` in `src/lib/coach-analytics.ts`, `src/components/attention.tsx`):
+a week or more without training (or never trained on an active program), a lift
+in decline, the program finished or ending within three days, unread client
+comments, lifts stalled, no active program, and — lowest — a record this week.
+Each row shows up to three signals, icon plus words, and opens that client's
+analytics. Clients with nothing to flag stay out of the block.
+
+Each client row now reads "This week: 1 of 3 · last 29 Nov", so the coach sees
+the week against the plan without opening anyone.

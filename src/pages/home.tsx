@@ -3,7 +3,10 @@ import { ChevronRight } from "lucide-react";
 import { useData } from "@/data/store";
 import { useLocale } from "@/i18n/client";
 import { makeT, type Locale, type T } from "@/i18n/dictionaries";
+import { useMemo } from "react";
 import { formatDate } from "@/lib/format";
+import { getClientOverview } from "@/lib/coach-analytics";
+import { AttentionList } from "@/components/attention";
 import { go } from "@/lib/nav";
 import { inviteClient, removeInvite } from "@/data/actions/account";
 import { ClientHome } from "@/components/client-home";
@@ -35,7 +38,7 @@ export default function HomePage() {
 }
 
 function CoachHome({ t, locale, params }: { t: T; locale: Locale; params: Search }) {
-  const { me, users, invites: allInvites, workouts, programs } = useData();
+  const { me, users, invites: allInvites, workouts, programs, exercises } = useData();
   const clients = [...users.values()]
     .filter((u) => u.role === "client")
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -46,6 +49,17 @@ function CoachHome({ t, locale, params }: { t: T; locale: Locale; params: Search
   const toReview = programs
     .filter((p) => p.review_status === "pending")
     .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""));
+
+  // One overview per client: the week so far against the plan, and what needs a look.
+  const overviews = useMemo(
+    () =>
+      [...users.values()]
+        .filter((u) => u.role === "client")
+        .map((u) => getClientOverview(u.id, workouts, programs, exercises)),
+    [users, workouts, programs, exercises],
+  );
+  const overviewOf = new Map(overviews.map((o) => [o.clientId, o]));
+  const names = new Map([...users.values()].map((u) => [u.id, u.full_name ?? u.email]));
 
   // Workouts arrive newest first.
   const stats = new Map<string, { last: string; unread: number }>();
@@ -95,6 +109,8 @@ function CoachHome({ t, locale, params }: { t: T; locale: Locale; params: Search
           </ul>
         </section>
       )}
+      <AttentionList overviews={overviews} names={names} t={t} unit={me.unit} />
+
       {clients.length > 0 ? (
         <ul className="divide-y rounded-xl border">
           {clients.map((c) => {
@@ -104,8 +120,34 @@ function CoachHome({ t, locale, params }: { t: T; locale: Locale; params: Search
                 <Link to={`/clients/${c.id}`} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{c.full_name ?? c.email}</div>
-                    <div className="truncate text-sm text-muted-foreground">
-                      {t("client.lastWorkout")}: {s ? formatDate(s.last, locale) : t("client.never")}
+                    <div className="flex flex-wrap gap-x-1 text-sm text-muted-foreground">
+                      {(() => {
+                        const o = overviewOf.get(c.id);
+                        const week = o
+                          ? o.week.planned != null
+                            ? t("att.thisWeek", { done: o.week.done, planned: o.week.planned })
+                            : t("att.thisWeekNoPlan", { done: o.week.done })
+                          : null;
+                        // Day and month only: the year would push the line past a phone's width.
+                        const last = s
+                          ? t("att.daysAgo", {
+                              date: new Date(s.last).toLocaleDateString(locale === "uk" ? "uk-UA" : "en-GB", {
+                                day: "numeric",
+                                month: "short",
+                              }),
+                            })
+                          : t("client.never");
+                        // Two unbreakable halves: next to an unread badge the date wraps
+                        // to its own line instead of being cut off.
+                        return week ? (
+                          <>
+                            <span className="whitespace-nowrap">{week} ·</span>
+                            <span className="whitespace-nowrap">{last}</span>
+                          </>
+                        ) : (
+                          <span>{last}</span>
+                        );
+                      })()}
                     </div>
                   </div>
                   {s && s.unread > 0 && (

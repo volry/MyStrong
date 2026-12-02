@@ -411,3 +411,93 @@ export function getCoachAnalytics(
     records,
   };
 }
+
+/** Something about a client worth the coach's time, most pressing first. */
+export type AttentionSignal =
+  | { kind: "inactive"; days: number | null }
+  | { kind: "decline"; exercise: string; more: number }
+  | { kind: "programDone" }
+  | { kind: "unread"; n: number }
+  | { kind: "programEnding"; left: number }
+  | { kind: "stalled"; n: number }
+  | { kind: "noProgram" }
+  | { kind: "record"; exercise: string; value: number };
+
+const SIGNAL_WEIGHT: Record<AttentionSignal["kind"], number> = {
+  inactive: 5,
+  decline: 4,
+  programDone: 4,
+  unread: 3,
+  programEnding: 3,
+  stalled: 2,
+  noProgram: 2,
+  record: 1,
+};
+
+export type ClientOverview = {
+  clientId: string;
+  /** Most pressing first. A record is good news, and still worth a word. */
+  signals: AttentionSignal[];
+  /** The heaviest signal's weight; 0 when there is nothing to say. */
+  score: number;
+  /** This calendar week so far, against the plan. */
+  week: { done: number; planned: number | null };
+  daysSinceLast: number | null;
+};
+
+/** What the coach's home needs about one client: the week so far, and what to look at. */
+export function getClientOverview(
+  clientId: string,
+  workouts: Workout[],
+  programs: Program[],
+  library: Map<string, Exercise>,
+  now: Date = new Date(),
+): ClientOverview {
+  const a = getCoachAnalytics(clientId, workouts, programs, library, now, 1);
+  const signals: AttentionSignal[] = [];
+  const active = programs.find((p) => p.client_id === clientId && p.is_active);
+
+  if (a.daysSinceLast == null) {
+    if (active) signals.push({ kind: "inactive", days: null });
+  } else if (a.daysSinceLast >= 7) {
+    signals.push({ kind: "inactive", days: a.daysSinceLast });
+  }
+
+  const declining = a.exercises.filter((e) => e.trend === "down");
+  if (declining.length > 0) {
+    signals.push({ kind: "decline", exercise: declining[0].name, more: declining.length - 1 });
+  }
+
+  if (!active) {
+    signals.push({ kind: "noProgram" });
+  } else {
+    // Days not yet done or skipped, counted from the next one to the end.
+    const passed = new Set(
+      workouts.filter((w) => w.client_id === clientId).map((w) => w.program_day_id),
+    );
+    const left = active.days.filter((d) => !passed.has(d.id)).length;
+    if (active.days.length > 0 && left === 0) signals.push({ kind: "programDone" });
+    else if (left > 0 && left <= 3) signals.push({ kind: "programEnding", left });
+  }
+
+  const unread = workouts.filter(
+    (w) => w.client_id === clientId && w.client_comment && w.coach_seen_at == null,
+  ).length;
+  if (unread > 0) signals.push({ kind: "unread", n: unread });
+
+  const stalled = a.exercises.filter((e) => e.stalled).length;
+  if (stalled > 0) signals.push({ kind: "stalled", n: stalled });
+
+  const fresh = a.records.find((r) => now.getTime() - new Date(r.date).getTime() <= 7 * DAY);
+  if (fresh) signals.push({ kind: "record", exercise: fresh.name, value: fresh.value });
+
+  signals.sort((x, y) => SIGNAL_WEIGHT[y.kind] - SIGNAL_WEIGHT[x.kind]);
+  const thisWeek = a.weeks[a.weeks.length - 1];
+  return {
+    clientId,
+    signals,
+    score: signals.length > 0 ? SIGNAL_WEIGHT[signals[0].kind] : 0,
+    week: { done: thisWeek?.done ?? 0, planned: a.plannedPerWeek },
+    daysSinceLast: a.daysSinceLast,
+  };
+}
