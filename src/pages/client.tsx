@@ -86,7 +86,7 @@ export default function ClientPage() {
           className="mt-3"
         >
           <TrendingUp className="size-4" />
-          {t("coach.progress")}
+          {t("ca.title")}
         </Button>
       </div>
 

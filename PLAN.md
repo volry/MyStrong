@@ -541,3 +541,32 @@ Security Rules (19 tests), and on the production build: offline cold start,
 finishing a workout offline, reopening the closed app offline, and the workout
 syncing exactly once when the connection returns. Details and the cutover
 checklist: `docs/firebase-migration.md`.
+
+## Coach analytics (2026-12-02)
+
+The coach's "Progress" button on a client opened the client's own screen: a list
+of exercise charts, nothing about the plan, nothing to act on. It now opens
+**Analytics** (`/clients/:id/progress`), built for reading a client at a glance;
+the per-exercise charts and badges stay below it.
+
+- **Regularity**: done vs planned over the four full weeks before this one (the
+  active program's days divided by its weeks), weeks in a row, days since the
+  last workout, average timed session.
+- **Weekly charts**: workouts per week against a dashed plan line, and volume
+  per week. One series each, theme tokens (`--chart-1`, `--border`,
+  `--muted-foreground`), contrast checked with the dataviz validator on both
+  themes' card surfaces.
+- **Muscle balance**: working sets per group over four weeks; groups the program
+  trains stay listed at zero, so a neglected one shows.
+- **Exercise dynamics**, problems first, with filters: trend over about four weeks
+  (estimated 1RM, else top weight, reps or time; ±2.5 %), a stall (three sessions
+  or more without a new high *while short of the plan* — holding a planned weight
+  with every rep done is the plan working), and the last session against its
+  target: above / met / almost (a rep or two short in all) / below, with the sets
+  shown as done ("10, 10, 9 @ 42.5 kg"). Status is never colour alone: an icon and
+  a word, since the red/green pair fails colour-blind separation.
+- **Recent records**: heavier top sets than any before, linked to the workout.
+
+All of it is `src/lib/coach-analytics.ts`, pure functions over the store's data,
+tested against handmade logs. Checked in the real app on the Auth + Firestore
+emulators with a seeded coach and client, at 390 px in both themes.
